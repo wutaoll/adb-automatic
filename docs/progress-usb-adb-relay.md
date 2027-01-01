@@ -84,7 +84,11 @@ USB Bulk IN 端点（`0x84`）在主机 xHCI 与目标端 DWC3 FunctionFS gadget
   - `adb shell` stderr + exit code -> `smoke_stderr_line`，`EXIT_CODE=7`
   - `adb push` / `adb pull` -> 内容校验一致（`adb-automatic-smoke-ok-12345`），日志输出 `=== SMOKE_TEST_PASSED ===`。
 - 已清理根目录临时调试产物（`tap_connect.txt`、`host-screen.png`、`target-screen.png`、`stable.pub`、`debug.pub`、`$null`、`dadb/`、`META-INF/`）。
-- 全量校验 `.\gradlew.bat testDebugUnitTest assembleDebug lintDebug` 全部通过。
+- 全量校验 `.\gradlew.bat testDebugUnitTest assembleRelease lintDebug` 全部通过。
+- 版本已迭代至 `0.27.2`（`versionCode = 27002`，tag `v0.27.2`）：
+  - 修复首次安装空闲状态下授予 USB 权限后将 `sessionSnapshot.phase` 误置为 `CONNECTING` 导致“连接 ADB”按钮禁用的问题（`AdbSessionService.kt`）。
+  - 修复 `ReconnectingAdbClient.invalidate()` 未清除 `pendingInterfaceReset` 导致的重复重置问题，并在缓存连接失效与 `AdbStreamOpenException`（命令未执行前被拒绝）时增加单次安全重试。
+  - 已卸载主机手机上的旧版 Debug/Release 双包，仅保留合并后的单一正式版 `io.github.wutaoll.adbautomatic` (`v0.27.2`)，并完成 V30 Pro 重启后的自动 USB 重连与模块运行实机验证。
 
 ### 目标端 USB gadget 状态
 

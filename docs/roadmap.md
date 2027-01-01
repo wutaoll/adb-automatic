@@ -6,7 +6,7 @@
 - Android application shell and USB device scanner
 - Module specification v1 and sample module repository
 
-## In progress - USB ADB proof
+## 0.27.2 - USB ADB relay & module runtime
 
 - [x] USB permission and ADB interface claim
 - [x] Loopback USB relay with detach and transfer-failure handling

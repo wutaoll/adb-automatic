@@ -529,6 +529,7 @@ class AdbSessionService : Service() {
     }
 
     private fun handlePermissionResult(intent: Intent) {
+        val identity = activeIdentity ?: return
         val device = extractUsbDevice(intent)
         val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
         if (device == null) {
@@ -536,8 +537,7 @@ class AdbSessionService : Service() {
             scheduleMonitor(0L)
             return
         }
-        val identity = activeIdentity
-        if (identity != null && !identity.matchesUsbDevice(device, granted)) {
+        if (!identity.matchesUsbDevice(device, granted)) {
             return
         }
         val key = permissionKey(device)

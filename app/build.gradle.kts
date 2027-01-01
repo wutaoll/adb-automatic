@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.wutaoll.adbautomatic"
         minSdk = 29
         targetSdk = 37
-        versionCode = 27001
-        versionName = "0.27.1"
+        versionCode = 27002
+        versionName = "0.27.2"
     }
 
     signingConfigs {

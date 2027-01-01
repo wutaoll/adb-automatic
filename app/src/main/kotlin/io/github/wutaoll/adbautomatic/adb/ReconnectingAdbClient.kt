@@ -99,6 +99,7 @@ class ReconnectingAdbClient(
 
     @Synchronized
     fun invalidate() {
+        pendingInterfaceReset = false
         closeDelegate()
     }
 
@@ -124,18 +125,42 @@ class ReconnectingAdbClient(
                 return "No ADB interface with bulk endpoints was found"
             }
 
+            val hadExistingDelegate = delegate != null
             val client = try {
                 ensureDelegate(target)
             } catch (error: AdbClientException) {
                 return error.message ?: "Unable to open the ADB target"
             }
 
-            return try {
+            try {
                 client.waitForDevice(0L)
+                pendingInterfaceReset = false
+                return null
+            } catch (error: AdbClientException) {
+                if (client.needsInterfaceReset) {
+                    pendingInterfaceReset = true
+                }
+                closeDelegate()
+                if (error.message?.contains("unauthorized", ignoreCase = true) == true) {
+                    throw error
+                }
+                if (!hadExistingDelegate) {
+                    return error.message ?: "ADB readiness check failed"
+                }
+            }
+
+            // Cached delegate failed; retry once immediately on a fresh transport.
+            val freshClient = try {
+                ensureDelegate(target)
+            } catch (error: AdbClientException) {
+                return error.message ?: "Unable to open the ADB target"
+            }
+            return try {
+                freshClient.waitForDevice(0L)
                 pendingInterfaceReset = false
                 null
             } catch (error: AdbClientException) {
-                if (client.needsInterfaceReset) {
+                if (freshClient.needsInterfaceReset) {
                     pendingInterfaceReset = true
                 }
                 closeDelegate()
@@ -232,7 +257,7 @@ class ReconnectingAdbClient(
 
     private companion object {
         const val DEFAULT_CONNECT_TIMEOUT_MILLIS = 10_000
-        const val DEFAULT_SOCKET_TIMEOUT_MILLIS = 0
+        const val DEFAULT_SOCKET_TIMEOUT_MILLIS = 30_000
         const val DEFAULT_RETRY_DELAY_MILLIS = 300L
         const val PERMISSION_REQUEST_INTERVAL_MILLIS = 5_000L
     }

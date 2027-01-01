@@ -3,6 +3,7 @@ package io.github.wutaoll.adbautomatic.adb
 import android.hardware.usb.UsbManager
 import dadb.AdbAuthException
 import dadb.AdbException
+import dadb.AdbStreamOpenException
 import dadb.Dadb
 import dadb.InstallResult
 import dadb.SyncResult
@@ -239,6 +240,33 @@ class DadbAdbClient(
         val client = ensureConnected()
         try {
             return block(client)
+        } catch (error: AdbStreamOpenException) {
+            // Stream was refused before the command started; retry once on the same connection,
+            // then fall back to a fresh transport if it is no longer healthy.
+            try {
+                Thread.sleep(STREAM_RETRY_DELAY_MILLIS)
+                return block(client)
+            } catch (_: Throwable) {
+                resetTransport()
+            }
+            return try {
+                block(ensureConnected())
+            } catch (retryError: AdbAuthException) {
+                resetTransport()
+                throw AdbClientException(DEVICE_UNAUTHORIZED_MESSAGE, retryError)
+            } catch (retryError: AdbException) {
+                resetTransport()
+                throw AdbClientException(
+                    "$operation failed: ${retryError.message ?: retryError.javaClass.simpleName}",
+                    retryError,
+                )
+            } catch (retryError: IOException) {
+                resetTransport()
+                throw AdbClientException(
+                    "$operation failed: ${retryError.message ?: "I/O error"}",
+                    retryError,
+                )
+            }
         } catch (error: AdbAuthException) {
             resetTransport()
             throw AdbClientException(DEVICE_UNAUTHORIZED_MESSAGE, error)
@@ -270,8 +298,9 @@ class DadbAdbClient(
         const val READINESS_COMMAND = "true"
         const val DEFAULT_REMOTE_FILE_MODE = 420
         const val DEFAULT_CONNECT_TIMEOUT_MILLIS = 10_000
-        const val DEFAULT_SOCKET_TIMEOUT_MILLIS = 0
+        const val DEFAULT_SOCKET_TIMEOUT_MILLIS = 30_000
         const val RETRY_DELAY_MILLIS = 250L
+        const val STREAM_RETRY_DELAY_MILLIS = 100L
         const val DEVICE_UNAUTHORIZED_MESSAGE =
             "ADB device is unauthorized. Approve the USB debugging key on the target."
     }
