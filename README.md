@@ -6,7 +6,7 @@ Android 上的模块化 ADB 客户端与脚本运行器。
 
 ## Status
 
-`0.27.3` includes the USB bulk relay (with automatic data-toggle resynchronization),
+`0.27.4` includes the USB bulk relay (with non-destructive data-toggle resynchronization),
 silent USB permission auto-grant handling across target reboots, persistent RSA key
 store, `dadb` session, adb-compatible command dispatcher, foreground session service,
 `.adbmod` module manager, and native `adb` shim runtime.
@@ -36,9 +36,9 @@ Modules: [`wutaoll/adb-automatic-modules`](https://github.com/wutaoll/adb-automa
 
 ## Version
 
-- `versionName`: `0.27.3`
-- `versionCode`: `27003`
-- Git tag: `v0.27.3`
+- `versionName`: `0.27.4`
+- `versionCode`: `27004`
+- Git tag: `v0.27.4`
 
 ## License
 

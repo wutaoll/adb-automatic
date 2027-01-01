@@ -85,7 +85,10 @@ USB Bulk IN 端点（`0x84`）在主机 xHCI 与目标端 DWC3 FunctionFS gadget
   - `adb push` / `adb pull` -> 内容校验一致（`adb-automatic-smoke-ok-12345`），日志输出 `=== SMOKE_TEST_PASSED ===`。
 - 已清理根目录临时调试产物（`tap_connect.txt`、`host-screen.png`、`target-screen.png`、`stable.pub`、`debug.pub`、`$null`、`dadb/`、`META-INF/`）。
 - 全量校验 `.\gradlew.bat testDebugUnitTest assembleRelease lintDebug` 全部通过。
-- 版本已迭代至 `0.27.3`（`versionCode = 27003`，tag `v0.27.3`）：
+- 版本已迭代至 `0.27.4`（`versionCode = 27004`，tag `v0.27.4`）：
+  - 移除 `UsbAdbRelay` 重同步时发送 1 字节探测包触发目标端 `UsbFfs` 销毁重枚举的逻辑（此前该逻辑会在运行中造成 `/dev/bus/usb/001/003` 被移除重枚举，直接触发系统反复弹出 USB 授权框并中断模块执行）；改为利用入站首包校验快速失败自然翻转主机 IN toggle 并在 15ms 内无损重试，不再引起 USB 断链重枚举。
+  - 在 `DadbAdbClient.withConnection()` 中允许 `UsbProtocolSyncException` 最多无损重试 2 次。
+- 版本 `0.27.3`（`versionCode = 27003`，tag `v0.27.3`）：
   - 在 `AdbSessionService` 与 `ReconnectingAdbClient` 中增加 3 秒 USB 自动授权宽限期，不再在 `USB_DEVICE_ATTACHED` 瞬间抢跑调用 `usbManager.requestPermission()` 截胡系统 `device_preferences` 静默授权。
   - 在 `MainActivity` 中覆写 `onNewIntent(ACTION_USB_DEVICE_ATTACHED)` 承接系统自动授权并立即唤醒重连，同时在连接/重连/模块运行期间保持屏幕常亮（`FLAG_KEEP_SCREEN_ON`），防止熄屏导致系统拦截自动授权。
   - 在 `DadbAdbClient.reboot()` 中将目标收到 `reboot:` 后立即断链视为重启成功，避免 `adb reboot` 报 `Connection lost`。

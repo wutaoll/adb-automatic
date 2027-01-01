@@ -264,24 +264,33 @@ class DadbAdbClient(
             } catch (_: Throwable) {
                 resetTransport()
             }
-            return try {
-                block(ensureConnected())
-            } catch (retryError: AdbAuthException) {
-                resetTransport()
-                throw AdbClientException(DEVICE_UNAUTHORIZED_MESSAGE, retryError)
-            } catch (retryError: AdbException) {
-                resetTransport()
-                throw AdbClientException(
-                    "$operation failed: ${retryError.message ?: retryError.javaClass.simpleName}",
-                    retryError,
-                )
-            } catch (retryError: IOException) {
-                resetTransport()
-                throw AdbClientException(
-                    "$operation failed: ${retryError.message ?: "I/O error"}",
-                    retryError,
-                )
+            repeat(2) { attempt ->
+                try {
+                    return block(ensureConnected())
+                } catch (retryError: AdbAuthException) {
+                    resetTransport()
+                    throw AdbClientException(DEVICE_UNAUTHORIZED_MESSAGE, retryError)
+                } catch (retryError: AdbException) {
+                    val syncError = relay?.hasProtocolSyncError == true
+                    resetTransport()
+                    if (!syncError || attempt == 1) {
+                        throw AdbClientException(
+                            "$operation failed: ${retryError.message ?: retryError.javaClass.simpleName}",
+                            retryError,
+                        )
+                    }
+                } catch (retryError: IOException) {
+                    val syncError = relay?.hasProtocolSyncError == true
+                    resetTransport()
+                    if (!syncError || attempt == 1) {
+                        throw AdbClientException(
+                            "$operation failed: ${retryError.message ?: "I/O error"}",
+                            retryError,
+                        )
+                    }
+                }
             }
+            throw AdbClientException("$operation failed: USB protocol sync retry exhausted")
         } catch (error: AdbAuthException) {
             resetTransport()
             throw AdbClientException(DEVICE_UNAUTHORIZED_MESSAGE, error)

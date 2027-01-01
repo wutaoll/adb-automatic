@@ -50,28 +50,14 @@ class UsbAdbRelay(
             }
             interfaceClaimed = true
 
-            if (resetInterface || usbInterface.alternateSetting != 0) {
-                val setOk = deviceConnection.setInterface(usbInterface)
-                if (usbInterface.alternateSetting != 0 && !setOk) {
-                    throw UsbRelayException(
-                        "Unable to select alternate setting ${usbInterface.alternateSetting} " +
-                            "for ADB interface ${interfaceInfo.interfaceId}",
-                    )
-                }
-                if (resetInterface) {
-                    Log.w(LOG_TAG, "Resetting USB ADB interface ${usbInterface.id} to resynchronize bulk data toggle (ok=$setOk)")
-                    val probe = byteArrayOf(0)
-                    repeat(2) {
-                        deviceConnection.bulkTransfer(outputEndpoint, probe, 1, INTERFACE_RESET_PROBE_TIMEOUT_MILLIS)
-                    }
-                    try {
-                        Thread.sleep(INTERFACE_RESET_SETTLE_MILLIS)
-                    } catch (error: InterruptedException) {
-                        Thread.currentThread().interrupt()
-                        throw UsbRelayException("Interrupted while resetting USB ADB interface", error)
-                    }
-                    deviceConnection.setInterface(usbInterface)
-                }
+            if (usbInterface.alternateSetting != 0 && !deviceConnection.setInterface(usbInterface)) {
+                throw UsbRelayException(
+                    "Unable to select alternate setting ${usbInterface.alternateSetting} " +
+                        "for ADB interface ${interfaceInfo.interfaceId}",
+                )
+            }
+            if (resetInterface) {
+                Log.w(LOG_TAG, "Retrying USB ADB handshake after initial packet desync on interface ${usbInterface.id}")
             }
 
             val transport = UsbConnectionBulkTransport(
@@ -187,7 +173,5 @@ class UsbAdbRelay(
     companion object {
         private const val LOG_TAG = "AdbAutomaticRelay"
         private const val USB_WRITE_TIMEOUT_MILLIS = 1_000
-        private const val INTERFACE_RESET_PROBE_TIMEOUT_MILLIS = 100
-        private const val INTERFACE_RESET_SETTLE_MILLIS = 1_000L
     }
 }
