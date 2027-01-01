@@ -151,6 +151,23 @@ class MainActivity : Activity() {
         refreshDevices()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) {
+            val device = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
+            }
+            if (device != null) {
+                sessionService?.notifyUsbDeviceAttached(device)
+            }
+            refreshDevices()
+        }
+    }
+
     @Deprecated("Activity result APIs are used to remain compatible with the plain Activity host")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -722,6 +739,16 @@ class MainActivity : Activity() {
 
         updateModuleRunUi(snapshot.run)
         updateModuleControls()
+
+        val keepScreenOn = snapshot.run.isActive ||
+            snapshot.phase == SessionPhase.CONNECTING ||
+            snapshot.phase == SessionPhase.RECONNECTING ||
+            snapshot.phase == SessionPhase.WAITING_PERMISSION
+        if (keepScreenOn) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
 
         val deviceUiChanged = previous.phase != snapshot.phase ||
             previous.identity != snapshot.identity ||

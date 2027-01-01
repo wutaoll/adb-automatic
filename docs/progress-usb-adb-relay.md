@@ -85,7 +85,10 @@ USB Bulk IN 端点（`0x84`）在主机 xHCI 与目标端 DWC3 FunctionFS gadget
   - `adb push` / `adb pull` -> 内容校验一致（`adb-automatic-smoke-ok-12345`），日志输出 `=== SMOKE_TEST_PASSED ===`。
 - 已清理根目录临时调试产物（`tap_connect.txt`、`host-screen.png`、`target-screen.png`、`stable.pub`、`debug.pub`、`$null`、`dadb/`、`META-INF/`）。
 - 全量校验 `.\gradlew.bat testDebugUnitTest assembleRelease lintDebug` 全部通过。
-- 版本已迭代至 `0.27.2`（`versionCode = 27002`，tag `v0.27.2`）：
+- 版本已迭代至 `0.27.3`（`versionCode = 27003`，tag `v0.27.3`）：
+  - 在 `AdbSessionService` 与 `ReconnectingAdbClient` 中增加 3 秒 USB 自动授权宽限期，不再在 `USB_DEVICE_ATTACHED` 瞬间抢跑调用 `usbManager.requestPermission()` 截胡系统 `device_preferences` 静默授权。
+  - 在 `MainActivity` 中覆写 `onNewIntent(ACTION_USB_DEVICE_ATTACHED)` 承接系统自动授权并立即唤醒重连，同时在连接/重连/模块运行期间保持屏幕常亮（`FLAG_KEEP_SCREEN_ON`），防止熄屏导致系统拦截自动授权。
+  - 在 `DadbAdbClient.reboot()` 中将目标收到 `reboot:` 后立即断链视为重启成功，避免 `adb reboot` 报 `Connection lost`。
   - 修复首次安装空闲状态下授予 USB 权限后将 `sessionSnapshot.phase` 误置为 `CONNECTING` 导致“连接 ADB”按钮禁用的问题（`AdbSessionService.kt`）。
   - 修复 `ReconnectingAdbClient.invalidate()` 未清除 `pendingInterfaceReset` 导致的重复重置问题，并在缓存连接失效与 `AdbStreamOpenException`（命令未执行前被拒绝）时增加单次安全重试。
   - 已卸载主机手机上的旧版 Debug/Release 双包，仅保留合并后的单一正式版 `io.github.wutaoll.adbautomatic` (`v0.27.2`)，并完成 V30 Pro 重启后的自动 USB 重连与模块运行实机验证。

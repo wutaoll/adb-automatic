@@ -126,11 +126,26 @@ class DadbAdbClient(
 
     @Synchronized
     override fun reboot(mode: String?) {
-        withConnection("reboot") { client ->
-            val destination = if (mode.isNullOrBlank()) "reboot:" else "reboot:$mode"
-            val stream = client.open(destination)
-            runCatching { stream.close() }
+        try {
+            withConnection("reboot") { client ->
+                val destination = if (mode.isNullOrBlank()) "reboot:" else "reboot:$mode"
+                val stream = client.open(destination)
+                runCatching { stream.close() }
+            }
+        } catch (error: AdbClientException) {
+            val message = error.message.orEmpty()
+            if (
+                message.contains("Connection lost", ignoreCase = true) ||
+                message.contains("Connection closed", ignoreCase = true) ||
+                message.contains("detached", ignoreCase = true) ||
+                message.contains("EOF", ignoreCase = true)
+            ) {
+                resetTransport()
+                return
+            }
+            throw error
         }
+        resetTransport()
     }
 
     @Synchronized

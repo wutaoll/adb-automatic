@@ -24,6 +24,8 @@ class ReconnectingAdbClient(
     private var delegateTarget: UsbTarget? = null
     private var closed = false
     private var pendingInterfaceReset = false
+    private var firstUnpermittedKey: String? = null
+    private var firstUnpermittedNanos: Long = 0L
     private var lastPermissionKey: String? = null
     private var lastPermissionRequestNanos: Long = 0L
 
@@ -100,6 +102,7 @@ class ReconnectingAdbClient(
     @Synchronized
     fun invalidate() {
         pendingInterfaceReset = false
+        firstUnpermittedKey = null
         closeDelegate()
     }
 
@@ -121,6 +124,7 @@ class ReconnectingAdbClient(
                 maybeRequestPermission(target)
                 return "USB permission is required for ${target.displayName}"
             }
+            firstUnpermittedKey = null
             if (target.adbInterfaces.none { it.hasBulkEndpoints }) {
                 return "No ADB interface with bulk endpoints was found"
             }
@@ -236,6 +240,15 @@ class ReconnectingAdbClient(
     private fun maybeRequestPermission(target: UsbTarget) {
         val now = System.nanoTime()
         val key = "${target.device.deviceName}#${target.device.deviceId}"
+        if (key != firstUnpermittedKey) {
+            firstUnpermittedKey = key
+            firstUnpermittedNanos = now
+            return
+        }
+        val graceElapsed = now - firstUnpermittedNanos
+        if (graceElapsed in 0 until TimeUnit.MILLISECONDS.toNanos(AUTO_PERMISSION_GRACE_MILLIS)) {
+            return
+        }
         val elapsed = now - lastPermissionRequestNanos
         if (
             key == lastPermissionKey &&
@@ -259,6 +272,7 @@ class ReconnectingAdbClient(
         const val DEFAULT_CONNECT_TIMEOUT_MILLIS = 10_000
         const val DEFAULT_SOCKET_TIMEOUT_MILLIS = 30_000
         const val DEFAULT_RETRY_DELAY_MILLIS = 300L
+        const val AUTO_PERMISSION_GRACE_MILLIS = 3_000L
         const val PERMISSION_REQUEST_INTERVAL_MILLIS = 5_000L
     }
 }

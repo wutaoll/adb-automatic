@@ -60,6 +60,8 @@ class AdbSessionService : Service() {
     private var activeIdentity: UsbTargetIdentity? = null
     private var requestedPermissionKey: String? = null
     private var deniedPermissionKey: String? = null
+    private var unpermittedDeviceKey: String? = null
+    private var unpermittedFirstSeenNanos: Long = 0L
     private var runControl: ModuleRunControl? = null
 
     @Volatile
@@ -357,6 +359,24 @@ class AdbSessionService : Service() {
         requestPermissionFromService(device)
     }
 
+    fun notifyUsbDeviceAttached(device: UsbDevice) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { notifyUsbDeviceAttached(device) }
+            return
+        }
+        val identity = activeIdentity ?: return
+        val hasPermission = runCatching { usbManager.hasPermission(device) }.getOrDefault(false)
+        if (!identity.matchesUsbDevice(device, hasPermission)) {
+            return
+        }
+        deniedPermissionKey = null
+        requestedPermissionKey = null
+        unpermittedDeviceKey = null
+        if (hasPermission && !snapshot.run.isActive) {
+            scheduleMonitor(0L)
+        }
+    }
+
     private fun connectIdentity(identity: UsbTargetIdentity) {
         if (runControl != null) {
             failSession(getString(R.string.module_run_busy))
@@ -424,6 +444,12 @@ class AdbSessionService : Service() {
             mainHandler.post {
                 if (sessionClient !== client) return@post
                 connected = false
+                val key = permissionKey(target.device)
+                val now = System.nanoTime()
+                if (unpermittedDeviceKey != key) {
+                    unpermittedDeviceKey = key
+                    unpermittedFirstSeenNanos = now
+                }
                 applySnapshot { current ->
                     current.copy(
                         phase = SessionPhase.WAITING_PERMISSION,
@@ -431,11 +457,17 @@ class AdbSessionService : Service() {
                         message = getString(R.string.session_waiting_permission),
                     )
                 }
-                requestPermissionFromService(target.device)
-                scheduleMonitor(PERMISSION_RETRY_MILLIS)
+                val elapsedNanos = now - unpermittedFirstSeenNanos
+                if (elapsedNanos >= java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(AUTO_PERMISSION_GRACE_MILLIS)) {
+                    requestPermissionFromService(target.device)
+                    scheduleMonitor(PERMISSION_RETRY_MILLIS)
+                } else {
+                    scheduleMonitor(AUTO_PERMISSION_POLL_MILLIS)
+                }
             }
             return
         }
+        unpermittedDeviceKey = null
 
         if (connected) {
             mainHandler.post {
@@ -499,6 +531,7 @@ class AdbSessionService : Service() {
         }
         deniedPermissionKey = null
         requestedPermissionKey = null
+        unpermittedDeviceKey = null
         connected = false
         sessionClient?.invalidate()
         applySnapshot { current ->
@@ -507,7 +540,7 @@ class AdbSessionService : Service() {
                 message = getString(R.string.session_device_attached),
             )
         }
-        scheduleMonitor(0L)
+        scheduleMonitor(AUTO_PERMISSION_INITIAL_DELAY_MILLIS)
     }
 
     private fun handleDeviceDetached(intent: Intent) {
@@ -808,6 +841,9 @@ class AdbSessionService : Service() {
         private const val WAKE_LOCK_TAG = "AdbAutomatic:Session"
         private const val WAKE_LOCK_TIMEOUT_MILLIS = 4L * 60L * 60L * 1000L
         private const val RECONNECT_RETRY_MILLIS = 600L
+        private const val AUTO_PERMISSION_INITIAL_DELAY_MILLIS = 500L
+        private const val AUTO_PERMISSION_POLL_MILLIS = 350L
+        private const val AUTO_PERMISSION_GRACE_MILLIS = 3_000L
         private const val PERMISSION_RETRY_MILLIS = 1_000L
         private const val RECONNECTED_CHECK_MILLIS = 1_500L
         private const val RUN_LOG_POLL_MILLIS = 500L
