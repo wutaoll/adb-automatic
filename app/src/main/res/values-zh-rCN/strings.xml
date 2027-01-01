@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ADB Automatic</string>
+    <string name="brand_tagline">通用 Android USB ADB 客户端</string>
+    <string name="version_format">v%1$s · 构建 %2$d</string>
+    <string name="header_badge">USB · ADB 主机</string>
+    <string name="devices_section">已连接的 USB 设备</string>
+    <string name="devices_summary_zero">未发现 USB 设备</string>
+    <string name="devices_summary_one">%1$d 台 USB 设备 · %2$d 台支持 ADB</string>
+    <string name="devices_summary_many">%1$d 台 USB 设备 · %2$d 台支持 ADB</string>
+    <string name="refresh">刷新</string>
+    <string name="empty_title">未检测到 USB 设备</string>
+    <string name="empty_body">请使用 USB OTG 转接头连接目标手机，并在目标手机上开启 USB 调试。</string>
+    <string name="scaffold_notice">0.27.1 已包含 USB 设备发现与 ADB 接口识别。USB 转发与命令执行引擎将在下一里程碑接入。</string>
+    <string name="device_unknown">未知 USB 设备</string>
+    <string name="device_usb_ids">USB %1$s:%2$s · %3$d 个接口</string>
+    <string name="device_serial">序列号：%1$s</string>
+    <string name="device_serial_after_permission">授予 USB 权限后可读取序列号</string>
+    <string name="badge_adb">ADB</string>
+    <string name="badge_usb">USB</string>
+    <string name="adb_interface_detail">ADB 接口 %1$d · 输入 %2$s · 输出 %3$s</string>
+    <string name="adb_interface_no_endpoints">ADB 接口 %1$d · 未检测到批量端点</string>
+    <string name="adb_interface_missing">未发现 ADB 接口（class 255 / subclass 66 / protocol 1）</string>
+    <string name="permission_granted">已授予 USB 访问权限</string>
+    <string name="permission_not_granted">尚未授予 USB 访问权限</string>
+    <string name="grant_usb">授予 USB 访问权限</string>
+    <string name="permission_hint">Android 会弹出 USB 访问确认框。转发引擎接入后将使用此权限。</string>
+    <string name="toast_permission_granted">已授予 %1$s 的 USB 访问权限</string>
+    <string name="toast_permission_denied">已拒绝 %1$s 的 USB 访问权限</string>
+    <string name="not_available_short">—</string>
+</resources>

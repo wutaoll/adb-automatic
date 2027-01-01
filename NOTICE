@@ -1,0 +1,11 @@
+ADB Automatic
+Copyright 2027 wutaoll
+
+Third-party software:
+
+- Dadb (dev.mobile:dadb), Copyright mobile.dev inc., Apache-2.0
+- Android Gradle Plugin and Android SDK components, Apache-2.0
+- Kotlin standard library, Apache-2.0
+
+See the respective project repositories and LICENSE for details.
+

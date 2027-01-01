@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ADB Automatic</string>
+    <string name="brand_tagline">Generic USB ADB client for Android</string>
+    <string name="version_format">v%1$s · build %2$d</string>
+    <string name="header_badge">USB · ADB HOST</string>
+    <string name="devices_section">Connected USB devices</string>
+    <string name="devices_summary_zero">No USB devices found</string>
+    <string name="devices_summary_one">%1$d USB device · %2$d ADB-capable</string>
+    <string name="devices_summary_many">%1$d USB devices · %2$d ADB-capable</string>
+    <string name="refresh">Refresh</string>
+    <string name="empty_title">No USB devices detected</string>
+    <string name="empty_body">Connect the target phone with a USB OTG adapter, then enable USB debugging on the target.</string>
+    <string name="scaffold_notice">0.27.1 provides USB discovery and ADB interface inspection. The USB relay and command runner are the next milestone.</string>
+    <string name="device_unknown">Unknown USB device</string>
+    <string name="device_usb_ids">USB %1$s:%2$s · %3$d interface(s)</string>
+    <string name="device_serial">Serial: %1$s</string>
+    <string name="device_serial_after_permission">Serial available after USB permission</string>
+    <string name="badge_adb">ADB</string>
+    <string name="badge_usb">USB</string>
+    <string name="adb_interface_detail">ADB interface %1$d · IN %2$s · OUT %3$s</string>
+    <string name="adb_interface_no_endpoints">ADB interface %1$d · bulk endpoints not detected</string>
+    <string name="adb_interface_missing">No ADB interface (class 255 / subclass 66 / protocol 1)</string>
+    <string name="permission_granted">USB access granted</string>
+    <string name="permission_not_granted">USB access not granted</string>
+    <string name="grant_usb">Grant USB access</string>
+    <string name="permission_hint">Android will show a USB access dialog. The relay engine will use this permission when it is connected.</string>
+    <string name="toast_permission_granted">USB access granted for %1$s</string>
+    <string name="toast_permission_denied">USB access denied for %1$s</string>
+    <string name="not_available_short">—</string>
+</resources>
