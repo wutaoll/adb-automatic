@@ -23,17 +23,23 @@ AdbCommandDispatcher
 DadbAdbClient --loopback TCP--> UsbAdbRelay --USB bulk--> target adbd
 ```
 
-The interactive console and module scripts share the same dispatcher.
+The interactive console and module scripts share the same dispatcher. The
+dispatcher maps parsed adb commands to one `AdbClient` session; `DadbAdbClient`
+owns the persistent RSA key pair, loopback relay and lazy `dadb` connection.
 
 ## Reconnect behavior
 
-Target reboot and Magisk live setup can stop `adbd` and re-enumerate USB. The
-relay detects detach or transfer failure, closes the loopback session, waits
-for the ADB interface and reopens the USB connection.
+Target reboot or FunctionFS resets can stop `adbd`, desynchronize USB bulk data
+toggles, or re-enumerate USB. `LoopbackBulkRelay` validates the initial inbound
+ADB packet header and fails fast on a desynchronized toggle so `UsbAdbRelay` can
+issue `setInterface` and resynchronize cleanly on retry. On detach or transfer
+failure, the relay closes the loopback session, `ReconnectingAdbClient` drops its
+`dadb` transport, and `AdbSessionService` tracks re-enumerated `UsbDevice`
+instances while `wait-for-device` retries until ready.
 
-The script layer exposes `adb wait-for-device`. Commands are not blindly retried
-after they may have executed; non-idempotent operations stay under module
-control.
+The script layer exposes `adb wait-for-device` through a packaged PIE ELF `adb`
+shim backed by `AdbCommandServer`. Commands are not blindly retried after they
+may have executed; non-idempotent operations stay under module control.
 
 ## Security boundary
 

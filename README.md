@@ -6,8 +6,11 @@ Android 上的模块化 ADB 客户端与脚本运行器。
 
 ## Status
 
-`0.27.1` is the first public scaffold. The USB relay, Kotlin ADB engine, script
-runtime and module manager are being implemented in stages.
+`0.27.1` includes the USB bulk relay (with automatic data-toggle resynchronization),
+persistent RSA key store, `dadb` session, adb-compatible command dispatcher,
+foreground session service, `.adbmod` module manager, and native `adb` shim runtime.
+End-to-end USB ADB handshake, console commands, and `.adbmod` shell/push/pull/exit-code
+execution are verified on device.
 
 ## Design goals
 

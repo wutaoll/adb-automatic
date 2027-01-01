@@ -6,24 +6,27 @@
 - Android application shell and USB device scanner
 - Module specification v1 and sample module repository
 
-## Next milestone - USB ADB proof
+## In progress - USB ADB proof
 
-- USB permission and ADB interface claim
-- Loopback USB relay with attach/detach handling
-- `dadb` connection, RSA authorization and basic shell command
-- Push/pull and reboot/reconnect test module
+- [x] USB permission and ADB interface claim
+- [x] Loopback USB relay with detach and transfer-failure handling
+- [x] Persistent ADB key pair, `dadb` RSA authorization and shell commands
+- [x] Host commands: push, pull, install, uninstall, reboot and wait-for-device
+- [x] Basic adb-compatible command console
+- [x] Foreground service and automatic reconnect after USB re-enumeration
+- [x] USB bulk data-toggle desync detection and automatic interface reset recovery
+- [x] Push/pull, stderr, exit code, and shell smoke test `.adbmod` verification
 
 ## Core client
 
-- Streaming shell output and exit codes
-- Host commands: push, pull, install, uninstall, reboot, wait-for-device
-- Foreground service, wake lock and structured logs
-- Command console and reusable command snippets
+- Streaming shell output with cancellation
+- [x] Foreground service, wake lock and structured logs
+- Reusable command snippets, history and export
 
 ## Module system
 
-- `.adbmod` import, validation and payload checksum verification
-- POSIX sh runtime and `adb` command shim
+- [x] `.adbmod` import, validation and payload checksum verification
+- [x] POSIX sh runtime and native `adb` command shim
 - Declarative step runner
 - Result summary, export and retry policy
 

@@ -47,8 +47,26 @@ object AdbCommandParser {
         }
 
         val tokens = tokenize(remainder)
-        val verb = tokens.first()
-        val operands = tokens.drop(1)
+        return parseVerb(tokens.first(), tokens.drop(1))
+    }
+
+    fun parseArguments(arguments: List<String>): AdbCommand {
+        if (arguments.isEmpty()) {
+            throw AdbParseException("Missing adb command")
+        }
+        val verb = arguments.first()
+        val operands = arguments.drop(1)
+        if (verb == "shell") {
+            val command = operands.joinToString(" ").trim()
+            if (command.isEmpty()) {
+                throw AdbParseException("'adb shell' requires a command")
+            }
+            return AdbCommand.Shell(command)
+        }
+        return parseVerb(verb, operands)
+    }
+
+    private fun parseVerb(verb: String, operands: List<String>): AdbCommand {
         return when (verb) {
             "devices" -> parseDevices(operands)
             "wait-for-device" -> requireNoOperands("wait-for-device", operands, AdbCommand.WaitForDevice)
